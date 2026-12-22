@@ -1,3 +1,4 @@
+
 name: Build LOKI SENSI V3 APK
 
 on:
@@ -14,6 +15,7 @@ jobs:
   android:
     name: Extract project and build APK
     runs-on: ubuntu-latest
+
     steps:
       - name: Checkout repository
         uses: actions/checkout@v4
@@ -22,6 +24,7 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
+
           ZIP_FILE="LOKI_SENSI_V3_FRESH_SOURCE.zip"
 
           if [ ! -f "$ZIP_FILE" ]; then
@@ -33,16 +36,21 @@ jobs:
           unzip -q -o "$ZIP_FILE" -d "$RUNNER_TEMP/loki-sensi-source"
 
           mapfile -t PROJECTS < <(
-            find "$RUNNER_TEMP/loki-sensi-source" -type f -path '*/app/build.gradle.kts' \
-              -printf '%h\n' | sed 's#/app$##' | sort -u
+            find "$RUNNER_TEMP/loki-sensi-source" \
+              -type f \
+              -path '*/app/build.gradle.kts' \
+              -printf '%h\n' |
+              sed 's#/app$##' |
+              sort -u
           )
 
           if [ "${#PROJECTS[@]}" -ne 1 ]; then
-            echo "::error::Expected exactly one Android project in the ZIP; found ${#PROJECTS[@]}."
+            echo "::error::Expected exactly one Android project in ZIP; found ${#PROJECTS[@]}."
             exit 1
           fi
 
           PROJECT_ROOT="${PROJECTS[0]}"
+
           REQUIRED=(
             "settings.gradle.kts"
             "build.gradle.kts"
@@ -60,6 +68,7 @@ jobs:
           done
 
           cp -a "$PROJECT_ROOT/." "$GITHUB_WORKSPACE/"
+
           echo "Fresh Android project extracted and validated."
 
       - name: Set up Java 17
@@ -69,10 +78,13 @@ jobs:
           java-version: '17'
 
       - name: Set up Android SDK
-        uses: android-actions/setup-android@v3
+        uses: android-actions/setup-android@v4
+        with:
+          packages: 'platform-tools'
 
       - name: Install Android SDK packages
-        run: sdkmanager "platforms;android-35" "build-tools;35.0.0"
+        run: |
+          sdkmanager "platforms;android-35" "build-tools;35.0.0"
 
       - name: Set up Gradle
         uses: gradle/actions/setup-gradle@v4
